@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLU}}</title>
+<meta name="claude:search" content="{{DESCRIERE}}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f3f3f3);--mut:light-dark(#595959,#adadad);--line:light-dark(#d4d4d4,#3a3a3a);--acc:{{ACCENT}};--soft:light-dark(#f3f3f3,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,Arial,sans-serif;overflow-x:clip}
+main,footer{max-width:900px;margin:auto;padding:28px max(16px,4vw)}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0 0 12px}
+p{margin:0 0 10px;max-width:68ch}a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+label{display:block;font-weight:700;margin:18px 0 6px}
+input{width:100%;font:18px/1.5 Archivo,Arial,sans-serif;color:var(--ink);background:var(--soft);border:2px solid var(--ink);border-radius:0;padding:12px}
+button{font:700 15px Archivo,Arial,sans-serif;min-height:44px;padding:0 14px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+#ex{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}#ex button{font-weight:500;border-width:1px}
+article{border-top:4px solid var(--ink);padding:14px 0 18px;display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:4px 18px;align-items:start}
+article b{font-size:32px;line-height:1;color:var(--acc);font-weight:800}
+h2{font-size:18px;line-height:1.3;margin:0 0 4px;font-weight:700}
+.mic{color:var(--mut);font-size:14px;margin:0 0 4px}
+.at{background:var(--soft);padding:10px 12px;margin:0 0 16px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:560px){article{grid-template-columns:minmax(0,1fr) auto}article>div{grid-column:1/-1;grid-row:2}}
+</style>
+<main>
+<h1>{{H1}}</h1>
+<p>{{INTRO}}</p>
+<label for="q">{{ETICHETA}}</label>
+<input id="q" type="search" autocomplete="off" value="{{EXEMPLU}}">
+<div id="ex"></div>
+<div id="r" aria-live="polite"></div>
+</main>
+<footer>{{SUBSOL}}</footer>
+<script id="date" type="application/json">/*DATE*/</script>
+<script type="module">
+/*CAUTA*/
+{
+const {date,termeni,exemple,vid}=JSON.parse(document.getElementById('date').textContent);
+const $=i=>document.getElementById(i),h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+$('ex').innerHTML=exemple.map(e=>`<button type="button">${h(e)}</button>`).join('');
+const fisa=x=>`<article><b>${h(x.cod)}</b><div><h2>${h(x.nume)}</h2>${x.dinVechi?`<p class="mic">Corespunde codului vechi ${h(x.dinVechi)} (Rev. 2).</p>`:x.vechi?.length?`<p class="mic">Cod vechi (Rev. 2): ${x.vechi.map(h).join(', ')}</p>`:''}${x.repetat?'<p class="mic">Aceeași denumire apare la mai multe coduri, pe regiuni ale corpului. Verifică lista oficială.</p>':''}</div><button type="button" data-c="${h(x.cod)}" aria-label="Copiază codul ${h(x.cod)}">Copiază</button></article>`;
+const arata=()=>{
+  const q=$('q').value,r=cauta(q,date,termeni);
+  const note=[...new Set(r.map(x=>x.nota).filter(Boolean))];
+  const slab=r.length&&r.every(x=>x.partial&&!x.uzual);
+  $('r').innerHTML=(slab?'<p class="at"><strong>Nu am găsit o potrivire completă.</strong> Codurile de mai jos au în comun doar o parte din cuvinte și pot fi despre altceva.</p>':'')+note.map(n=>`<p class="at">${h(n)}</p>`).join('')+(r.length?r.map(fisa).join(''):q.trim()?`<p class="at">${h(vid)}</p>`:'');
+};
+$('q').addEventListener('input',arata);
+$('ex').addEventListener('click',e=>{if(e.target.matches('button')){$('q').value=e.target.textContent;$('q').dispatchEvent(new Event('input',{bubbles:true}))}});
+$('r').addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.c);b.textContent='Copiat'}catch{b.textContent='Nu a mers'}setTimeout(()=>b.textContent='Copiază',1500)});
+arata();
+}
+</script>
+<script type="module">const h=self.claude?.hot,e=document.getElementById('q');let t=0;e.addEventListener('input',()=>{t=1;h?.snapshot(()=>({q:e.value}))});h?.ready(d=>{if(!t&&typeof d?.q==='string'){e.value=d.q;e.dispatchEvent(new Event('input',{bubbles:true}))}})</script>
+</body>
+</html>

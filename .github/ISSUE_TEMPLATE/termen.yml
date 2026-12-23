@@ -1,0 +1,21 @@
+name: Propune un termen
+description: Ai căutat o activitate și nu ai găsit codul potrivit.
+title: "Termen: "
+body:
+  - type: input
+    id: termen
+    attributes:
+      label: Ce ai căutat?
+      placeholder: sală de escaladă
+    validations:
+      required: true
+  - type: input
+    id: cod
+    attributes:
+      label: Ce cod CAEN crezi că este corect? (opțional)
+      placeholder: "9311"
+  - type: textarea
+    id: detalii
+    attributes:
+      label: Detalii sau sursă (opțional)
+      description: Nu scrie date personale sau date despre firma ta.
