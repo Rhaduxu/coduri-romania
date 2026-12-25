@@ -1,6 +1,20 @@
 """Construiește docs/index.html."""
+import base64
+import hashlib
 import json
+import re
 from pathlib import Path
+
+
+def cu_csp(pagina: str) -> str:
+    """Permite doar scripturile paginii, după amprentă, și interzice orice trimitere de date din script."""
+    amprente = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
+        for s in re.findall(r'<script type="module">(.*?)</script>', pagina, re.S))
+    csp = f"default-src 'none'; script-src {amprente}; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    assert pagina.count("<!--CSP-->") == 1
+    return pagina.replace("<!--CSP-->", f'<meta http-equiv="Content-Security-Policy" content="{csp}">')
+
 
 R = Path(__file__).resolve().parents[1]
 j = lambda n: json.loads((R / f"data/{n}.json").read_text(encoding="utf-8"))
@@ -24,5 +38,5 @@ for n, v in P.items():
     d = json.dumps({"date": j(n), "termeni": j(n + "-termeni"), "exemple": EX[n], "vid": VID[n]}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     h = h.replace("/*DATE*/", d).replace("/*CAUTA*/", js)
     assert "{{" not in h
-    (R / "docs/index.html").write_text(h, encoding="utf-8")
+    (R / "docs/index.html").write_text(cu_csp(h), encoding="utf-8")
     print(n, len(h))
